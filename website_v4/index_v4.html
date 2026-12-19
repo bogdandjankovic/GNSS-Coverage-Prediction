@@ -1,0 +1,178 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPS Explorer V4 — Unified Workspace</title>
+<style>
+:root{font-family:system-ui,Segoe UI,sans-serif;color:#dbe8f3;background:#091320}
+*{box-sizing:border-box}
+body{margin:0}
+header{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #294156;background:#101e2c}
+header h1{font-size:19px;margin:0}
+header span{font-size:12px;color:#8ca8bc}
+.grid{height:calc(100vh - 60px);min-height:550px;padding:10px;display:grid;grid-template-columns:33% 1fr;grid-template-rows:1fr 1fr;gap:9px}
+.panel{min-width:0;min-height:0;border:2px solid #2a4053;border-radius:9px;background:#101d2c;overflow:hidden;display:flex;flex-direction:column;transition:border-color .12s;position:relative}
+.panel:hover{border-color:#f9d73a}
+.panel.focus{grid-column:2;grid-row:1/3;border-color:#5a8a9e}
+.panel:not(.focus){grid-column:1}
+.panelbar{height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#142538;cursor:pointer;user-select:none}
+.panelbar strong{font-size:12px;letter-spacing:.5px}
+.panelbar em{font-size:11px;font-style:normal;color:#a7c4d5}
+.panel iframe{border:0;width:100%;flex:1;background:#0b1826}
+.zoomtools{position:absolute;right:9px;bottom:9px;display:flex;gap:5px;z-index:3;background:#091320df;border:1px solid #355267;border-radius:8px;padding:5px}
+.zoomtools button{border:1px solid #446078;background:#172c40;color:#f2f7ff;border-radius:5px;padding:5px 9px;font-weight:700;cursor:pointer}
+.zoomtools button:hover{background:#28516d}
+.hint{position:fixed;bottom:11px;right:16px;background:#091320dd;border:1px solid #355267;border-radius:6px;padding:7px 11px;font-size:11px;pointer-events:none;color:#b8c9d6}
+@media(max-width:800px){
+.grid{height:auto;min-height:calc(100vh - 60px);display:flex;flex-direction:column}
+.panel,.panel.focus{height:38vh;min-height:260px}
+.panel.focus{height:62vh}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>GPS Explorer <span style="color:#f4d44a">V4</span> <span>— Satellite & Terrain Workspace</span></h1>
+<span id="selected">Choose a location on the map</span>
+</header>
+
+<main class="grid">
+<section class="panel" id="cone">
+<div class="panelbar"><strong>◈ 3D HORIZON CONE</strong><em>Click to expand ↗</em></div>
+<iframe title="Horizon cone" src="/terrain?panel=cone&v=radius-fix-2"></iframe>
+<div class="zoomtools" data-target="cone">
+<button data-action="in" title="Zoom in">+</button>
+<button data-action="out" title="Zoom out">−</button>
+<button data-action="fit" title="Reset zoom">Fit</button>
+</div>
+</section>
+
+<section class="panel" id="map">
+<div class="panelbar"><strong>⌖ INTERACTIVE MAP · STARVED ROCK / PNW</strong><em>Click to expand ↗</em></div>
+<iframe title="Location map" src="/terrain?panel=map&v=radius-fix-2"></iframe>
+<div class="zoomtools" data-target="map">
+<button data-action="in" title="Zoom in">+</button>
+<button data-action="out" title="Zoom out">−</button>
+<button data-action="fit" title="Fit map">Fit</button>
+</div>
+</section>
+
+<section class="panel focus" id="sat">
+<div class="panelbar"><strong>◎ GPS SATELLITE PROJECTION</strong><em>Click another panel to expand it</em></div>
+<iframe title="GPS satellites" src="/gps/gps_coverage_heatmap.html?v=4.3"></iframe>
+<div class="zoomtools" data-target="sat">
+<button data-action="in" title="Zoom in">+</button>
+<button data-action="out" title="Zoom out">−</button>
+<button data-action="fit" title="Fit Earth">Fit</button>
+</div>
+</section>
+</main>
+
+<div class="hint">Hover: yellow outline · Click panel header: expand · Map location → cone horizon · PNW LiDAR estimated</div>
+
+<script>
+const frames = {
+  cone: document.querySelector('#cone iframe'),
+  map: document.querySelector('#map iframe'),
+  sat: document.querySelector('#sat iframe')
+};
+
+function sendTo(target, message) {
+  frames[target].contentWindow.postMessage(message, location.origin);
+}
+
+document.querySelectorAll('.zoomtools button').forEach(btn => {
+  btn.addEventListener('click', event => {
+    event.stopPropagation();
+
+    const target = btn.closest('.zoomtools').dataset.target;
+    const action = btn.dataset.action;
+
+    if (target === 'map') {
+      sendTo('map', {type:'v4-map-zoom', action});
+    } else if (target === 'sat') {
+      sendTo('sat', {
+        type: action === 'fit' ? 'v4-sat-fit' : 'v4-sat-zoom',
+        direction: action
+      });
+    } else {
+      sendTo('cone', {
+        type: action === 'fit' ? 'v4-cone-fit' : 'v4-cone-zoom',
+        direction: action
+      });
+    }
+  });
+});
+
+const panels = [...document.querySelectorAll('.panel')];
+
+panels.forEach(p => {
+  p.querySelector('.panelbar').addEventListener('click', () => {
+    panels.forEach(x => x.classList.remove('focus'));
+    p.classList.add('focus');
+
+    panels.filter(x => x !== p).forEach((x, i) => {
+      x.style.gridRow = String(i + 1);
+    });
+
+    p.style.gridRow = '1 / 3';
+    p.style.gridColumn = '2';
+
+    panels.filter(x => x !== p).forEach(x => {
+      x.style.gridColumn = '1';
+    });
+
+    setTimeout(() => {
+      panels.forEach(x => {
+        x.querySelector('iframe').contentWindow.postMessage(
+          {type:'layout-resize'}, location.origin
+        );
+      });
+    }, 250);
+  });
+});
+
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data) return;
+
+  const m = e.data;
+
+  if (m.type === 'terrain-horizon') {
+    document.querySelector('#selected').textContent =
+      'Starved Rock · ' + Number(m.lat).toFixed(5) +
+      ', ' + Number(m.lon).toFixed(5) + ' · DEM horizon ready';
+
+    sendTo('cone', m);
+
+  } else if (m.type === 'pnw-horizon') {
+    document.querySelector('#selected').textContent =
+      'PNW · ' + Number(m.lat).toFixed(5) +
+      ', ' + Number(m.lon).toFixed(5) +
+      ' · LiDAR skyline (estimated)';
+
+    // Update the 3D cone and GPS satellite visibility.
+    sendTo('cone', m);
+    sendTo('sat', m);
+
+  } else if (m.type === 'pnw-radius-changed') {
+    // Keep the map's radius synchronized with the cone.
+    sendTo('map', m);
+
+  } else if (m.type === 'v4-satellite-obstructions') {
+    sendTo('cone', m);
+
+  } else if (m.type === 'pnw-horizon-error') {
+    document.querySelector('#selected').textContent =
+      'PNW: ' + m.message;
+
+  } else if (m.type === 'observer-location') {
+    document.querySelector('#selected').textContent =
+      'PNW · ' + Number(m.lat).toFixed(5) +
+      ', ' + Number(m.lon).toFixed(5);
+  }
+});
+</script>
+</body>
+</html>

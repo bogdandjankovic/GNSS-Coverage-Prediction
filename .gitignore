@@ -1,0 +1,39 @@
+# Python environments
+gpsenv/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Large terrain datasets
+*.tif
+*.tiff
+*.las
+*.laz
+
+# ZIP archives and duplicate backups
+*.zip
+/archive/website_v4 - Copy*/
+
+# Downloaded Orekit data
+/java_orekit/orekit-data*/
+
+# Raw satellite data and logs
+/data/raw/
+*.log
+
+# Credentials
+.env
+.env.*
+.netrc
+*.pem
+*.key
+
+# Temporary and internal files
+project_structure.txt
+SOFTWARE_ENGINEERING_ISSUES.md
+Thumbs.db
+desktop.ini

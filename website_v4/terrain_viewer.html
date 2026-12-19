@@ -1,0 +1,286 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terrain Horizon Explorer V2</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><style>body{background:#101b29;color:#edf7f3;font:15px system-ui;margin:0;padding:24px}main{max-width:1000px;margin:auto}input{width:105px;background:#213549;color:white;border:1px solid #577184;border-radius:6px;padding:9px}button{padding:10px 14px;border:0;border-radius:8px;background:#57cb91;color:#0b241b;font-weight:700;cursor:pointer}#scene{width:100%;height:540px;display:block;background:#14293c;border-radius:14px;touch-action:none}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0}label{display:grid;gap:5px}small{color:#aabcc7}#status{margin:10px 0;color:#a9f0c5}.tabs{display:flex;gap:12px;margin:18px 0}.tabs button{background:#254357;color:#fff}.tabs button.active{background:#57cb91;color:#09251b}#map{height:540px;border-radius:14px;background:#243e4c}#mapView{display:none}.note{color:#b5cbd7}.manual input{width:75px}.manual{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.manual label{font-size:13px}#mapStatus{margin:12px 0;color:#a9f0c5}.maptools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.maplegend{font-size:13px;color:#b8dfc9}
+body.embedded{padding:10px;background:#0d1725;font-size:12px}body.embedded main{max-width:none}body.embedded h2,body.embedded .tabs{display:none}body.embedded h3{margin:4px 0}body.embedded #scene{height:calc(100vh - 205px);min-height:220px;background:transparent}body.embedded #map{height:calc(100vh - 155px);min-height:240px}body.embedded .controls,body.embedded .manual{margin:7px 0;gap:6px}body.embedded input{width:74px;padding:5px}body.embedded button{padding:7px 9px}body.embedded p{margin:5px 0}body.embedded #coneView{position:relative}body.embedded #coneView:before{content:"";position:absolute;pointer-events:none;inset:160px 4px 40px;background-image:linear-gradient(#4a64734a 1px,transparent 1px),linear-gradient(90deg,#4a64734a 1px,transparent 1px);background-size:36px 36px;transform:perspective(360px) rotateX(60deg);transform-origin:center;opacity:.5}body.embedded #scene{position:relative}body.embedded #mapView .note{font-size:11px}
+</style></head><body><main><h2>Terrain Horizon Explorer V2</h2><div class="tabs"><button id="coneTab" class="active">3D Horizon Cone</button><button id="mapTab">Starved Rock Map</button></div><div id="coneView"><h3>3D Horizon Cone</h3><p>Observer is the cone tip. Drag to rotate the model. Load the DEM horizon for a real location, or use the four-angle demonstration.</p><div class="manual"><label>North (°)<input id="north" type="number" min="0" max="89" value="35"></label><label>East (°)<input id="east" type="number" min="0" max="89" value="15"></label><label>South (°)<input id="south" type="number" min="0" max="89" value="35"></label><label>West (°)<input id="west" type="number" min="0" max="89" value="25"></label><button id="applyManual">Apply Manual Angles</button></div><div class="controls"><label>Latitude<input id="lat" type="number" step="0.000001" placeholder="Latitude"></label><label>Longitude<input id="lon" type="number" step="0.000001" placeholder="Longitude"></label><label>Radius (m)<input id="radius" type="number" value="1500" min="100" max="5000"></label><button id="load">Load USGS terrain</button><button id="updatePNWRadius" type="button" style="display:none">Update Radius (Hammond)</button><button id="demo">Demo: N35 E15 S35 W25</button></div><div id="status">Demo profile (not DEM). Enter coordinates inside your GeoTIFF coverage to calculate real angles.</div><div id="satelliteControls" style="display:none;align-items:center;gap:9px;flex-wrap:wrap;margin:6px 0;padding:7px 10px;border:1px solid #36556b;border-radius:8px;background:#14283a"><label for="satelliteChoice" style="font-size:12px">Blocked GPS satellite:</label><select id="satelliteChoice" style="background:#20384b;color:#fff;border:1px solid #58788c;border-radius:5px;padding:5px;max-width:170px"></select><span style="color:#fff;font-size:12px">━━ Satellite Projection</span><span style="color:#ff6666;font-size:12px">━━ Building Angle</span><strong id="satelliteGap" style="font-size:12px;color:#ffb0b0"></strong></div><canvas id="scene"></canvas><p><small id="readout">Azimuth: —</small></p><p><small>Terrain data: USGS 3DEP · 1 m DEM. This cone shows the angular horizon, not literal terrain geometry. Bare-earth DEM excludes vegetation and buildings.</small></p></div><div id="mapView"><h3>Starved Rock Map</h3><p class="note">Click a point covered by the USGS DEM. A red observer marker appears, and the terrain horizon is calculated automatically.</p><div class="maptools"><button id="zoomDEM" type="button">Zoom to DEM</button><span class="maplegend">🟩 Green outline = USGS GeoTIFF coverage (NoData may exist inside)</span></div><div id="map"></div><p id="mapStatus">Select an observer location.</p><p class="note">Map tiles © OpenStreetMap contributors. Internet connection required for map tiles.</p></div></main><script>
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),status=document.querySelector('#status');let yaw=.5,pitch=.65,drag=false,px=0,py=0;
+let samples=Array.from({length:360},(_,a)=>{let vals=[35,15,35,25,35],i=Math.floor(a/90),t=(a%90)/90;return vals[i]*(1-t)+vals[i+1]*t});
+function H(a){a=(a%360+360)%360;let i=Math.floor(a),t=a-i;return samples[i]*(1-t)+samples[(i+1)%360]*t}
+// Fit the entire skyline to the canvas, including tall nearby buildings.
+let coneZoom=1, satelliteObstructions=[],selectedSatelliteKey=null;
+const satelliteControls=document.querySelector('#satelliteControls'),satelliteChoice=document.querySelector('#satelliteChoice'),satelliteGap=document.querySelector('#satelliteGap');
+function satKey(s){return String(s.prn)+'@'+Math.round(s.azimuth*10)/10}
+function updateSatelliteControls(){
+ satelliteControls.style.display=satelliteObstructions.length?'flex':'none';
+ const old=selectedSatelliteKey;
+ satelliteChoice.replaceChildren();
+ for(const sat of satelliteObstructions){const opt=document.createElement('option');opt.value=satKey(sat);opt.textContent='PRN '+sat.prn+' ('+(sat.horizon-sat.elevation).toFixed(1)+'° blocked)';satelliteChoice.appendChild(opt)}
+ if(!satelliteObstructions.length){selectedSatelliteKey=null;return}
+ selectedSatelliteKey=satelliteObstructions.some(s=>satKey(s)===old)?old:satKey([...satelliteObstructions].sort((a,b)=>(b.horizon-b.elevation)-(a.horizon-a.elevation))[0]);
+ satelliteChoice.value=selectedSatelliteKey;
+ const sat=satelliteObstructions.find(s=>satKey(s)===selectedSatelliteKey);
+ satelliteGap.textContent='PRN '+sat.prn+': '+(sat.horizon-sat.elevation).toFixed(1)+'° BLOCKED';
+}
+satelliteChoice.addEventListener('change',()=>{selectedSatelliteKey=satelliteChoice.value;updateSatelliteControls();draw()});
+function projectedRaw(x,y,z){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);const X=x*cy-z*sy,Z=x*sy+z*cy;return [X,Z*sp-y*cp,Z*cp+y*sp]}
+function draw(){
+ const W=canvas.clientWidth,HH=canvas.clientHeight;if(W<5||HH<5)return;
+ const dpr=window.devicePixelRatio||1;canvas.width=Math.round(W*dpr);canvas.height=Math.round(HH*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,HH);
+ const N=360,R=1.1,points=[];for(let a=0;a<360;a++){let rad=a*Math.PI/180;points.push(projectedRaw(R*Math.sin(rad),R*Math.tan(Math.min(85,H(a))*Math.PI/180),-R*Math.cos(rad)))}
+ // Include the observer and satellite markers in fit bounds, so labels and red gaps stay on screen.
+ const all=[...points,projectedRaw(0,0,0)];
+ for(const sat of satelliteObstructions.filter(s=>satKey(s)===selectedSatelliteKey)){let rad=sat.azimuth*Math.PI/180;for(const el of [sat.elevation,sat.horizon])all.push(projectedRaw(R*Math.sin(rad),R*Math.tan(Math.min(85,el)*Math.PI/180),-R*Math.cos(rad)))}
+ let xmin=Math.min(...all.map(v=>v[0])),xmax=Math.max(...all.map(v=>v[0])),ymin=Math.min(...all.map(v=>v[1])),ymax=Math.max(...all.map(v=>v[1]));
+ const pad=34,availableW=Math.max(40,W-2*pad),availableH=Math.max(40,HH-2*pad);
+ const scale=Math.min(availableW/Math.max(.15,xmax-xmin),availableH/Math.max(.15,ymax-ymin))*Math.max(.25,Math.min(3,coneZoom));
+ const cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;
+ function pos(raw){return [W/2+(raw[0]-cx)*scale,HH/2+(raw[1]-cy)*scale]}
+ const o=pos(projectedRaw(0,0,0));let faces=[];
+ for(let i=0;i<N;i++){let j=(i+1)%N;faces.push({p:pos(points[i]),q:pos(points[j]),depth:(points[i][2]+points[j][2])/2})}
+ faces.sort((a,b)=>b.depth-a.depth);
+ for(const face of faces){ctx.beginPath();ctx.moveTo(...o);ctx.lineTo(...face.p);ctx.lineTo(...face.q);ctx.closePath();ctx.fillStyle='rgba(68,199,134,.42)';ctx.fill();ctx.strokeStyle='rgba(161,255,196,.13)';ctx.stroke()}
+ for(const az of [0,90,180,270]){const v=pos(points[az]);ctx.beginPath();ctx.moveTo(...o);ctx.lineTo(...v);ctx.strokeStyle='#c3ffda';ctx.lineWidth=1.3;ctx.stroke();ctx.font='bold 12px system-ui';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(['N','E','S','W'][az/90]+' '+H(az).toFixed(1)+'°',v[0],Math.max(14,v[1]-10))}
+ // One selected satellite only: white ray = satellite elevation; red ray = building skyline elevation.
+ const sat=satelliteObstructions.find(s=>satKey(s)===selectedSatelliteKey);
+ if(sat){
+  const rad=sat.azimuth*Math.PI/180;
+  function at(el){return pos(projectedRaw(R*Math.sin(rad),R*Math.tan(Math.min(85,Math.max(0,el))*Math.PI/180),-R*Math.cos(rad)))}
+  const satelliteEnd=at(sat.elevation),buildingEnd=at(sat.horizon);
+  ctx.save();ctx.lineCap='round';
+  // Draw building-angle reference in red, then the actual satellite projection in white.
+  ctx.strokeStyle='#ff5555';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...o);ctx.lineTo(...buildingEnd);ctx.stroke();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(...o);ctx.lineTo(...satelliteEnd);ctx.stroke();
+  for(const [pt,color] of [[satelliteEnd,'#fff'],[buildingEnd,'#ff5555']]){ctx.beginPath();ctx.arc(...pt,4,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+  ctx.font='bold 12px system-ui';ctx.textAlign='left';
+  function label(pt,message,color,shift){const tx=Math.max(8,Math.min(W-215,pt[0]+12)),ty=Math.max(15,Math.min(HH-9,pt[1]+shift));ctx.fillStyle='rgba(10,24,37,.85)';ctx.fillRect(tx-4,ty-13,212,19);ctx.fillStyle=color;ctx.fillText(message,tx,ty)}
+  label(satelliteEnd,'Satellite Projection: '+sat.elevation.toFixed(1)+'°','#fff',-9);
+  label(buildingEnd,'Building Angle: '+sat.horizon.toFixed(1)+'°','#ff8585',-25);
+  ctx.restore();
+ }
+ ctx.beginPath();ctx.arc(...o,5,0,Math.PI*2);ctx.fillStyle='#ffcc65';ctx.fill();ctx.fillStyle='white';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('Observer',o[0],o[1]+19);
+}
+canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-px)*.009;pitch=Math.max(.1,Math.min(1.4,pitch+(e.clientY-py)*.007));px=e.clientX;py=e.clientY;draw()});canvas.addEventListener('pointerup',()=>drag=false);
+window.addEventListener('resize',draw);
+const coneView=document.querySelector('#coneView'),mapView=document.querySelector('#mapView');
+let pnwRadius=500, pnwObserver=null, pnwRadiusRequest=0;
+const pnwRadiusButton=document.querySelector('#updatePNWRadius');
+function setPNWRadiusUI(active){
+ pnwRadiusButton.style.display=active?'inline-block':'none';
+ document.querySelector('#load').style.display=active?'none':'';
+ document.querySelector('#radius').min=active?'50':'100';
+ document.querySelector('#radius').max=active?'1500':'5000';
+ if(active)document.querySelector('#radius').value=pnwRadius;
+}
+pnwRadiusButton.onclick=async()=>{
+ if(!pnwObserver){status.textContent='Select a location on the Hammond map first.';return;}
+ const radius=Number(document.querySelector('#radius').value);
+ if(!Number.isFinite(radius)||radius<50||radius>1500){status.textContent='Hammond radius must be between 50 and 1500 m.';return;}
+ pnwRadius=radius;
+ const seq=++pnwRadiusRequest;
+ pnwRadiusButton.disabled=true;
+ status.textContent='Recalculating Hammond building horizon at '+radius+' m…';
+ try{
+  const url='/api/pnw/horizon?lat='+encodeURIComponent(pnwObserver.lat)+'&lon='+encodeURIComponent(pnwObserver.lon)+'&radius_m='+encodeURIComponent(radius);
+  const r=await fetch(url),data=await r.json();
+  if(!r.ok)throw Error(data.detail||'PNW horizon calculation failed');
+  if(seq!==pnwRadiusRequest)return;
+  samples=data.angles.map(x=>x.horizon_deg);
+  satelliteObstructions=[];updateSatelliteControls();coneZoom=1;draw();
+  status.textContent='PNW skyline · radius '+radius+' m · '+data.buildings_considered+' nearby buildings · '+data.blocking_buildings+' blockers · UNVERIFIED';
+  // Tell the map iframe which radius to use for subsequent map clicks.
+  window.parent.postMessage({type:'pnw-radius-changed',radius_m:radius},location.origin);
+  // Notify V4 so it can recompute satellite obstruction results.
+  window.parent.postMessage({type:'pnw-horizon',...data},location.origin);
+ }catch(err){if(seq===pnwRadiusRequest)status.textContent='PNW radius update failed: '+err.message;}
+ finally{if(seq===pnwRadiusRequest)pnwRadiusButton.disabled=false;}
+};
+let map=null,observerMarker=null,demOutline=null,demBounds=null,demLoading=null;
+function showView(which){let onMap=which==='map';coneView.style.display=onMap?'none':'block';mapView.style.display=onMap?'block':'none';document.querySelector('#mapTab').classList.toggle('active',onMap);document.querySelector('#coneTab').classList.toggle('active',!onMap);if(onMap){if(!map)initMap();setTimeout(()=>map.invalidateSize(),80)}else draw()}
+document.querySelector('#coneTab').onclick=()=>showView('cone');document.querySelector('#mapTab').onclick=()=>showView('map');
+function initMap(){if(typeof L==='undefined'){document.querySelector('#mapStatus').textContent='Leaflet failed to load. Check your internet connection.';return}
+map=L.map('map').setView([41.32,-88.99],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+loadDEMBounds();
+map.on('click',async ev=>{if(document.querySelector('#siteSelect')?.value==='pnw')return;let lat=ev.latlng.lat,lon=ev.latlng.lng;if(demOutline && !pointInDEM(lat,lon)){document.querySelector('#mapStatus').textContent='Outside green DEM boundary. Choose a point inside the outline.';return}if(observerMarker)map.removeLayer(observerMarker);observerMarker=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:2,fillColor:'#e63946',fillOpacity:1}).addTo(map).bindPopup('Observer: '+lat.toFixed(6)+', '+lon.toFixed(6)).openPopup();document.querySelector('#lat').value=lat.toFixed(6);document.querySelector('#lon').value=lon.toFixed(6);document.querySelector('#mapStatus').textContent='Calculating DEM at '+lat.toFixed(5)+', '+lon.toFixed(5)+'…';let ok=await loadDEM();if(ok){document.querySelector('#mapStatus').textContent='Observer selected. DEM horizon loaded; cone updated in its own panel.'}else document.querySelector('#mapStatus').textContent='This location could not be calculated: '+status.textContent});}
+function pointInDEM(lat,lon){if(!demOutline)return true;const pts=demOutline.getLatLngs()[0];let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){let a=pts[i],b=pts[j];if(((a.lat>lat)!==(b.lat>lat))&&(lon<(b.lng-a.lng)*(lat-a.lat)/(b.lat-a.lat)+a.lng))inside=!inside}return inside;}
+async function loadDEMBounds(){
+  if(!map || demLoading)return demLoading;
+  demLoading=(async()=>{
+    try{
+      const response=await fetch('/api/info');
+      const info=await response.json();
+      if(!response.ok)throw Error(info.detail||'Cannot read DEM info');
+      if(!Array.isArray(info.coverage_polygon_latlon))throw Error('DEM API missing coverage polygon. Replace terrain_api.py and restart Uvicorn.');
+      if(demOutline)map.removeLayer(demOutline);
+      demOutline=L.polygon(info.coverage_polygon_latlon,{color:'#16a34a',weight:3,fillColor:'#22c55e',fillOpacity:.14,dashArray:'8 5'}).addTo(map);
+      demBounds=demOutline.getBounds();
+      map.fitBounds(demBounds.pad(.12));
+      document.querySelector('#mapStatus').textContent='Green outline: '+info.dem+' · GeoTIFF extent; NoData may exist inside.';
+    }catch(err){document.querySelector('#mapStatus').textContent='DEM boundary error: '+err.message;}
+  })();
+  return demLoading;
+}
+document.querySelector('#zoomDEM').onclick=async()=>{if(!map){showView('map');return}await loadDEMBounds();if(demBounds)map.fitBounds(demBounds.pad(.12));};
+document.querySelector('#applyManual').onclick=()=>{const ids=['north','east','south','west'];const vals=ids.map(id=>Number(document.getElementById(id).value));if(vals.some(v=>!Number.isFinite(v)||v<0||v>=90)){status.textContent='Enter angles between 0° and 89°.';return}samples=Array.from({length:360},(_,a)=>{let i=Math.floor(a/90),t=(a%90)/90;return vals[i]*(1-t)+vals[(i+1)%4]*t});status.textContent='Manual horizon: N '+vals[0]+'°, E '+vals[1]+'°, S '+vals[2]+'°, W '+vals[3]+'° (linear interpolation)';draw()};
+document.querySelector('#demo').onclick=()=>{samples=Array.from({length:360},(_,a)=>{let v=[35,15,35,25,35],i=Math.floor(a/90),t=a%90/90;return v[i]*(1-t)+v[i+1]*t});status.textContent='Demo: interpolated four-angle horizon';draw()};async function loadDEM(){let lat=document.querySelector('#lat').value,lon=document.querySelector('#lon').value;if(lat===''||lon===''){status.textContent='Enter latitude and longitude first.';return false}status.textContent='Calculating DEM horizon…';try{let u=`/api/horizon?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radius_m=${encodeURIComponent(document.querySelector('#radius').value)}&azimuth_step_deg=1`;let r=await fetch(u),data=await r.json();if(!r.ok)throw Error(data.detail||'API error');samples=data.angles.map(x=>x.horizon_deg);if(window.parent!==window)window.parent.postMessage({type:'terrain-horizon',lat:Number(lat),lon:Number(lon),angles:data.angles,observer_elevation_m:data.observer_elevation_m},location.origin);status.textContent=`DEM loaded · observer elevation ${data.observer_elevation_m} m · ${data.angles.length} directions`;draw();return true}catch(e){status.textContent='Error: '+e.message;return false}}
+document.querySelector('#load').onclick=loadDEM;draw();
+
+(function(){
+ const params=new URLSearchParams(location.search),view=params.get('panel');
+ if(!view)return;
+ document.body.classList.add('embedded');
+ // Each V4 iframe owns a fixed view: map stays map, cone stays cone.
+ document.querySelector('.tabs').style.display='none';
+ if(view==='map'){
+  showView('map');
+  const tools=document.querySelector('.maptools');
+  const select=document.createElement('select');select.id='siteSelect';select.style.cssText='padding:7px;background:#213549;color:white;border-radius:6px;border:1px solid #577184';
+  select.innerHTML='<option value="starved">Starved Rock (terrain DEM)</option><option value="pnw">PNW Hammond (LiDAR estimated heights)</option>';
+  tools.prepend(select);
+  const fitButton=document.createElement('button');fitButton.textContent='Fit Campus';fitButton.type='button';fitButton.style.cssText='background:#51c997;border:0;border-radius:5px;padding:8px 12px;cursor:pointer;font-weight:700;display:none';fitButton.onclick=fitPNW;select.after(fitButton);
+  let pnwBuildings=null, pnwMarker=null;
+  const buildingLegend=document.createElement('div');
+  buildingLegend.id='buildingLegend';buildingLegend.style.cssText='font-size:12px;color:#b8dfc9;margin:6px 0;display:none';
+  tools.after(buildingLegend);
+  const pnwCenter=[41.5836,-87.4744];
+  const campusBounds=L.latLngBounds([41.5804,-87.4805],[41.5870,-87.4675]);
+  function fitPNW(){if(map){map.invalidateSize();map.fitBounds(campusBounds,{padding:[18,18],maxZoom:17});}}
+  // GPS heatmap controls; rendered only for the PNW map.
+  const heatButton=document.createElement('button');
+  heatButton.type='button'; heatButton.textContent='GPS Heatmap OFF';
+  heatButton.style.cssText='background:#263b4b;color:#fff;border:1px solid #58c9a2;border-radius:5px;padding:8px 12px;cursor:pointer;font-weight:700;display:none';
+  fitButton.after(heatButton);
+  const heatInfo=document.createElement('div');
+  heatInfo.style.cssText='display:none;font-size:12px;color:#cfe9e0;padding:6px 0';
+  heatButton.after(heatInfo);
+  let heatLayer=null,heatActive=false,heatRequestId=0,heatLoaded=false;
+  const heatBounds={south:41.5828,west:-87.4762,north:41.5880,east:-87.4732};
+  function heatPopup(p){
+    if(p.status!=='ok')return `GPS estimate unavailable: ${escapeHtml(p.reason||p.status)}`;
+    return `<b>${p.visible_count} GPS satellites predicted visible</b><br>${p.blocked_count} blocked by estimated buildings<br>`+
+      `Visible: ${escapeHtml(p.visible_prns.join(', ')||'none')}<br>`+
+      `Blocked: ${escapeHtml(p.blocked_prns.join(', ')||'none')}<br>`+
+      `<small>Predicted visibility, NOT measured signal strength</small>`;
+  }
+  heatButton.onclick=async()=>{
+    heatActive=!heatActive;
+    heatButton.textContent=heatActive?'GPS Heatmap ON':'GPS Heatmap OFF';
+    heatButton.style.background=heatActive?'#16734d':'#263b4b';
+    heatInfo.style.display=heatActive?'block':'none';
+    const requestId=++heatRequestId;
+    if(!heatActive){if(heatLayer)map.removeLayer(heatLayer);return;}
+    if(heatLoaded){heatLayer.addTo(map);return;}
+    heatLayer=L.layerGroup().addTo(map);
+    const when=new Date().toISOString();
+    let start=0,total=1,good=0,medium=0,bad=0,unknown=0;
+    try{
+      while(start<total && heatActive && requestId===heatRequestId){
+        const params=new URLSearchParams({...heatBounds,start,limit:20,at:when});
+        const response=await fetch('/api/pnw/heatmap?'+params);
+        const data=await response.json();
+        if(!response.ok)throw Error(data.detail||'Heatmap calculation failed');
+        if(!heatActive || requestId!==heatRequestId)return;
+        total=data.total;
+        for(const p of data.points){
+          if(p.status==='building')continue;
+          const color=p.status!=='ok'?'#8e9ca8':p.color==='green'?'#22c55e':p.color==='orange'?'#f59e0b':'#ef4444';
+          if(p.status!=='ok')unknown++;
+          else if(p.color==='green')good++;
+          else if(p.color==='orange')medium++;
+          else bad++;
+          L.circleMarker([p.lat,p.lon],{radius:4,weight:1,color:'#12212b',fillColor:color,fillOpacity:.85})
+           .bindPopup(heatPopup(p)+`<br><small>Time: ${escapeHtml(when)}</small>`).addTo(heatLayer);
+        }
+        start+=data.points.length;
+        heatInfo.textContent=`Calculated ${Math.min(start,total)}/${total} points (10 m) · Green ${good} · Orange ${medium} · Red ${bad} · Unknown ${unknown}`;
+        if(data.points.length===0)break;
+      }
+      if(heatActive && requestId===heatRequestId){heatLoaded=true;heatInfo.textContent+=' · Predicted visibility only (unverified building heights; no trees/multipath).';}
+    }catch(err){if(requestId===heatRequestId){heatInfo.textContent='Heatmap error: '+err.message;heatLoaded=false;}}
+  };
+  async function loadPNWBuildings(){
+   if(pnwBuildings){map.addLayer(pnwBuildings);return;}
+   const ms=document.querySelector('#mapStatus');ms.textContent='Loading mapped PNW buildings from OpenStreetMap…';
+   try{
+    const r=await fetch('/api/pnw/lidar-buildings');if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    pnwBuildings=L.geoJSON(data,{style:f=>({color:Number.isFinite(f.properties.height_m)?'#46d7ff':'#f9c74f',weight:2,fillColor:Number.isFinite(f.properties.height_m)?'#238bb4':'#b77923',fillOpacity:.30}),
+     onEachFeature:(f,layer)=>{const p=f.properties;const title=p.name||'OSM building '+p.osm_id;
+       const height=!Number.isFinite(p.height_m)?'No usable LiDAR height':`LiDAR estimated height: ${p.height_m} m (unverified)`;
+       layer.bindPopup(`<b>${escapeHtml(title)}</b><br>${escapeHtml(height)}<br><small>Outline: OpenStreetMap contributors; not surveyed.</small>`);
+     }}).addTo(map);
+    buildingLegend.style.display='block';
+    buildingLegend.textContent='Blue = LiDAR estimated height · Yellow = unavailable · Estimates are unverified; click for details.';
+    ms.textContent=`PNW: ${data.features.length} mapped building footprints loaded. LiDAR height estimates loaded. Click outside buildings to estimate obstruction.`;
+   }catch(err){ms.textContent='PNW building outlines could not be loaded: '+err.message+'. Check internet access or Overpass availability.';}
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  select.addEventListener('change',async()=>{
+   if(!map)return;
+   if(observerMarker)map.removeLayer(observerMarker);observerMarker=null;
+   if(pnwMarker)map.removeLayer(pnwMarker);pnwMarker=null;
+   if(select.value==='pnw'){
+    if(demOutline)map.removeLayer(demOutline);
+    fitPNW();
+    heatButton.style.display='inline-block';
+    document.querySelector('#zoomDEM').style.display='none';fitButton.style.display='inline-block';
+    await loadPNWBuildings();
+    setTimeout(fitPNW,120);
+   }else{
+    if(pnwBuildings)map.removeLayer(pnwBuildings);
+    heatActive=false;heatRequestId++;heatButton.style.display='none';heatButton.textContent='GPS Heatmap OFF';heatButton.style.background='#263b4b';heatInfo.style.display='none';if(heatLayer)map.removeLayer(heatLayer);
+    buildingLegend.style.display='none';
+    if(demOutline)demOutline.addTo(map);
+    document.querySelector('#zoomDEM').style.display='';fitButton.style.display='none';
+    if(demBounds)map.fitBounds(demBounds.pad(.12));else map.setView([41.32,-88.99],13);
+    document.querySelector('#mapStatus').textContent='Starved Rock: select a point inside the green DEM boundary.';
+   }
+  });
+  let requestSequence=0;
+  map.on('click',async ev=>{if(select.value!=='pnw')return;
+   const lat=ev.latlng.lat,lon=ev.latlng.lng,seq=++requestSequence;
+   if(pnwMarker)map.removeLayer(pnwMarker);
+   pnwMarker=L.circleMarker([lat,lon],{radius:8,color:'#fff',weight:2,fillColor:'#e63946',fillOpacity:1}).addTo(map);
+   pnwMarker.bindPopup('PNW observer: '+lat.toFixed(6)+', '+lon.toFixed(6)).openPopup();
+   const ms=document.querySelector('#mapStatus');ms.textContent='Calculating LiDAR building skyline...';
+   try{
+    const r=await fetch(`/api/pnw/horizon?lat=${lat}&lon=${lon}&radius_m=${pnwRadius}`);
+    const data=await r.json();if(!r.ok)throw Error(data.detail||'Calculation failed');
+    if(seq!==requestSequence)return;
+    window.parent.postMessage({type:'pnw-horizon',...data},location.origin);
+    ms.textContent=`PNW estimated skyline: ${data.buildings_considered} nearby buildings, ${data.blocking_buildings} skyline contributors. Unverified LiDAR heights; vegetation/terrain excluded.`;
+   }catch(e){if(seq===requestSequence){ms.textContent='PNW skyline unavailable: '+e.message;window.parent.postMessage({type:'pnw-horizon-error',lat,lon,message:e.message},location.origin);}}
+  });
+ }
+ if(view==='cone'){
+  showView('cone');
+  window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const m=e.data;
+   if(m&&m.type==='pnw-horizon'&&Array.isArray(m.angles)){
+    pnwObserver={lat:Number(m.lat),lon:Number(m.lon)};pnwRadius=Number(m.radius_m)||pnwRadius;setPNWRadiusUI(true);
+    satelliteObstructions=[];updateSatelliteControls();coneZoom=1;
+    samples=m.angles.map(x=>x.horizon_deg);
+    document.querySelector('#lat').value=m.lat;document.querySelector('#lon').value=m.lon;
+    status.textContent=`PNW LiDAR estimated skyline · radius ${pnwRadius} m · ${m.buildings_considered} nearby buildings · ${m.blocking_buildings} blockers · UNVERIFIED`;
+    document.querySelector('#readout').textContent='PNW: LiDAR estimated building obstruction (not surveyed; terrain/trees excluded)';draw();return;
+   }
+   if(m&&m.type==='terrain-horizon'&&Array.isArray(m.angles)){
+   pnwObserver=null;setPNWRadiusUI(false);
+   samples=m.angles.map(x=>x.horizon_deg);satelliteObstructions=[];updateSatelliteControls();coneZoom=1;
+   document.querySelector('#lat').value=m.lat;document.querySelector('#lon').value=m.lon;
+   status.textContent='Shared Starved Rock DEM horizon · '+m.angles.length+' directions · '+m.observer_elevation_m+' m observer';draw();
+  }});
+ }
+ window.addEventListener('resize',()=>{if(view==='cone')draw();else if(map)setTimeout(()=>map.invalidateSize(),100)});
+ window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data)return;
+  const m=e.data;
+  if(m.type==='pnw-radius-changed'&&view==='map'){const r=Number(m.radius_m);if(r>=50&&r<=1500)pnwRadius=r;}
+  if(m.type==='v4-satellite-obstructions'&&view==='cone'){satelliteObstructions=Array.isArray(m.satellites)?m.satellites.filter(x=>x.blocked&&x.horizon>x.elevation):[];updateSatelliteControls();draw();}
+  if(m.type==='v4-cone-fit'&&view==='cone'){coneZoom=1;draw();}
+  if(m.type==='v4-cone-zoom'&&view==='cone'){coneZoom*=m.direction==='in'?1.2:1/1.2;draw();}
+  if(m.type==='layout-resize'){if(view==='map'&&map)setTimeout(()=>map.invalidateSize(),150);else if(view==='cone')draw();}
+  if(m.type==='v4-map-zoom'&&view==='map'&&map){
+   if(m.action==='in')map.zoomIn();else if(m.action==='out')map.zoomOut();
+   else if(document.querySelector('#siteSelect')?.value==='pnw')fitPNW();
+   else if(demBounds)map.fitBounds(demBounds.pad(.12));
+  }
+ });
+})();
+</script></body></html>

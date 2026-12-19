@@ -1,0 +1,51 @@
+GPS Explorer — Senior Design Contributions
+Academic and Non-Commercial License
+
+Copyright (c) 2026 Bogdan Djankovic
+All rights reserved except as expressly granted below.
+
+1. Scope
+This license applies solely to original Senior Design contributions for
+which Bogdan Djankovic owns the copyright and has authority to grant
+these permissions. It does not apply to pre-existing project code,
+contributions by other authors, third-party libraries, datasets, or
+other material governed by separate terms.
+
+The original project LICENSE and all applicable copyright notices
+and third-party license terms remain in effect. Nothing in this
+license replaces, enlarges, or overrides permissions or restrictions
+applicable to that material.
+
+2. Academic and Non-Commercial Permission
+Subject to the terms of this license, permission is granted without
+charge to use, copy, modify, and distribute the covered contributions
+solely for non-commercial educational, academic, personal, and
+research purposes. Redistributions and modifications must preserve
+this license, the applicable copyright and attribution notices, and
+clearly identify modified material.
+
+3. Commercial Use
+Commercial use of the covered contributions is not authorized by
+this license. Commercial use, including incorporation into commercial
+products or services, internal commercial operations, and research
+or development primarily for commercial advantage, requires separate
+prior written permission from the applicable copyright holder.
+
+4. Attribution
+Users must not misrepresent the authorship or ownership of the
+covered contributions. Original contributors and third-party
+materials must retain their respective notices.
+
+5. Disclaimer
+THE COVERED CONTRIBUTIONS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NONINFRINGEMENT. TO THE EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER
+SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM USE OF THE COVERED CONTRIBUTIONS.
+
+6. Reservation of Rights
+All rights not expressly granted are reserved. This license does not
+grant rights to use the names, marks, or logos of Purdue University
+Northwest or any other organization, and does not imply endorsement
+by any such organization.
