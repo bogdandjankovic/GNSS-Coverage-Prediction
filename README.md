@@ -3,7 +3,7 @@
 ## GPS Explorer V4 — Senior Design Project
 
 **Repository Owner and Maintainer:** Bogdan Djankovic  
-**Senior Design Developer and Research Lead:** Bogdan Djankovic  
+**Senior Design Developer:** Bogdan Djankovic  
 **Faculty Advisor:** Professor Wei Dai  
 **Institution:** Purdue University Northwest (PNW)  
 **Development Period:** September–December 2026
