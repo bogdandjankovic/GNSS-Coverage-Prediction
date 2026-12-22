@@ -6,7 +6,7 @@
 **Research Developer:** Bogdan Djankovic  
 **Faculty Advisor:** Professor Wei Dai  
 **Research Lab:** AISL  
-**Institution:** Purdue University Northwest (PNW), Hammond, Indiana, USA
+**Institution:** Purdue University Northwest (PNW), Hammond, Indiana, USA  
 **LinkedIn:** [Bogdan Djankovic](https://www.linkedin.com/in/bogdan-djankovic-92a866344/)
 
 GPS Simulation extends the existing satellite visibility and antenna simulation platform into a terrain-aware GPS coverage prediction and visualization system.
