@@ -90,7 +90,7 @@ def pnw_buildings():
         data=query.encode("utf-8"),
         headers={
             "User-Agent":
-                "GPS-Explorer-V4/1.0 "
+                "GPS-Explorer-V4-Senior-Design/1.0 "
                 "(educational project)",
             "Content-Type":
                 "text/plain; charset=utf-8"
@@ -214,3 +214,7 @@ from pnw_heatmap import compute_points
 def pnw_heatmap(south: float, west: float, north: float, east: float,
                 start: int = 0, limit: int = 20, at: str | None = None):
     return JSONResponse(compute_points((south, west, north, east), start, limit, at))
+
+# GPS minute-by-minute timeline
+from pnw_timeline import router as timeline_router
+app.include_router(timeline_router)

@@ -530,3 +530,23 @@ contributions. Neither license supersedes applicable third-party rights or notic
 Active development.
 
 Features and functionality are continually being expanded as the project evolves.
+
+## Research Paper
+
+Urban GPS Degradation: Simulation, Field Measurements, and Preliminary Validation
+
+## Field Measurement Equipment
+
+- Smartphone: Samsung Galaxy S25+
+- Model number: SM-S936U
+- Operating system: Android 17
+- Data collection software: Google GNSS Logger v3.1.1.3
+- Simulation software: GPS Explorer V4
+
+## Latest Features
+
+- Minute-by-minute GPS satellite visibility simulation
+- Custom date and time selection
+- Adjustable elevation mask
+- CSV export of satellite IDs, timestamps, positions, azimuth, elevation, and visibility status
+- Time-dependent GPS visibility heatmaps
