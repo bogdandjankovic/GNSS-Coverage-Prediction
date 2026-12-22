@@ -1,4 +1,4 @@
-# Urban GPS Degradation: Simulation, Field Measurements, and Preliminary Validation
+# Urban GPS Degradation: Simulation, Field Measurements, and Dataset Validation
 
 ## GPS Simulation
 
