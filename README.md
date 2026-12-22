@@ -1,41 +1,42 @@
-# GPS Satellite Visibility and Antenna Simulation
+# Urban GPS Degradation: Simulation, Field Measurements, and Preliminary Validation
 
-## GPS Explorer V4 — GNSS Research Project
+## GPS Simulation
 
 **Repository Owner and Maintainer:** Bogdan Djankovic  
 **Research Developer:** Bogdan Djankovic  
 **Faculty Advisor:** Professor Wei Dai  
-**Institution:** Purdue University Northwest (PNW)  
-**Development Period:** September–December 2026
+**Research Lab:** AISL  
+**Institution:** Purdue University Northwest (PNW), Hammond, Indiana, USA
 
-GPS Explorer V4 extends the existing satellite visibility and antenna simulation
-platform into a terrain-aware GPS coverage prediction and visualization system.
-The Research extensions described below were designed and developed by
-Bogdan Djankovic under the academic guidance of Professor Wei Dai.
+GPS Simulation extends the existing satellite visibility and antenna simulation platform into a terrain-aware GPS coverage prediction and visualization system.
+
+The research extensions were designed and developed by Bogdan Djankovic as a member of AISL at Purdue University Northwest, under the academic guidance of Professor Wei Dai.
 
 ### Research Contributions
 
-- Developed the terrain-aware satellite visibility model using satellite elevation
-  and azimuth angles, digital elevation models (DEM), and local horizon profiles.
-- Implemented the interactive 3D Horizon Cone and terrain obstruction visualization.
-- Integrated satellite orbit and trajectory visualization with the terrain analysis
-  interface in GPS Explorer V4.
-- Developed LiDAR- and building-based obstruction analysis for Purdue University
-  Northwest's Hammond campus.
-- Implemented location- and time-dependent satellite visibility calculations and
-  GPS coverage heatmaps to identify potential low-visibility areas.
-- Integrated Python geospatial calculations with a FastAPI backend and interactive
-  web interfaces for GPS Explorer V4.
-- Conducted campus-based GNSS field measurements and comparisons with theoretical
-  satellite visibility predictions as part of the GNSS research.
+- GPS-only satellite visibility prediction using satellite elevation and azimuth angles.
+- Terrain-aware obstruction analysis using USGS DEM data, LiDAR, building footprints, and local horizon profiles.
+- Interactive 3D Horizon Cone and satellite trajectory visualization.
+- Location- and time-dependent GPS visibility heatmaps.
+- Python geospatial calculations integrated with FastAPI, Leaflet.js, and Three.js.
+- GPS field measurements extracted from GNSS Logger files at five campus locations.
+- Preliminary comparison of simulated and field-based obstruction angles and GPS satellite counts.
 
-The system predicts satellite visibility; satellite count alone is not a direct
-measurement of received signal strength or positioning accuracy.
+### Research Results
 
-The original underlying platform and earlier contributions retain their original
-author attributions and licensing terms.
+- 3,872 GPS-bearing measurement epochs across five campus locations.
+- Mean GPS satellite count of 10.04 on the parking garage rooftop and 5.32 inside the garage.
+- Mean C/N0 of 37.91 dB-Hz on the rooftop and 24.88 dB-Hz inside the garage.
+- Mean absolute obstruction-angle difference of 3.0 degrees across seven directional comparisons.
+- Satellite-count differences of -0.83, -1.10, and +0.33 at GTB, GSPB, and SLB after applying a 15-degree elevation mask to the field data.
+- Time-dependent GPS visibility heatmaps using a 10-meter campus grid.
 
-### Quick Start — GPS Explorer V4
+The research focuses exclusively on the GPS constellation. GNSS Logger files serve as the raw field-data source. The simulation predicts geometric satellite visibility rather than direct signal strength or positioning accuracy.
+
+The original underlying platform and earlier contributions retain their original author attributions and licensing terms.
+
+
+### Quick Start — GPS Simulation
 
 From the repository root on Windows (PowerShell):
 
@@ -51,7 +52,7 @@ Open [http://127.0.0.1:8004](http://127.0.0.1:8004) in your browser.
 Python 3.13 was used for the latest successful local startup. JupyterLab is optional
 for launching the server.
 
-See [V4_README.txt](website_v4/V4_README.txt) for additional instructions. Some
+See [Additional startup instructions](website_v4/V4_README.txt) for additional instructions. Some
 terrain features require local datasets that are not included in the public Git
 repository. The expected files include:
 
@@ -68,7 +69,7 @@ separately before running the corresponding terrain analyses.
 
 The following sections preserve the original platform documentation. References to
 the former `website/` directory describe the legacy version, now under
-`archive/website/`. Use the V4 Quick Start above for the current application.
+`archive/website/`. Use the GPS Simulation Quick Start above for the current application.
 
 ## Description
 
@@ -483,7 +484,7 @@ When contributing, ensure:
 
 ## Authors and Contributors
 
-* Bogdan Djankovic — GPS Explorer V4 Research developer, researcher, and repository maintainer
+* Bogdan Djankovic — GPS Simulation Research developer, researcher, and repository maintainer
 
 **Original platform authors and contributors:**
 
