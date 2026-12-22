@@ -1,4 +1,4 @@
-SENIOR DESIGN PROJECT — GPS TERRAIN HORIZON
+GNSS RESEARCH PROJECT — GPS TERRAIN HORIZON
 README / Technical Documentation
 Date: October 2026
 Project: GPS Coverage Explorer V3 + Terrain Mode
@@ -18,10 +18,10 @@ Standard standalone 3D GPS positioning generally requires at least four suitable
 2. PROJECT FILE LOCATIONS
 
 Project root:
-C:\Users\djank\SENIOR_DESIGN_PROJECT\gps-source-code
+C:\GNSS-Research\gps-source-code
 
 Python virtual environment:
-C:\Users\djank\SENIOR_DESIGN_PROJECT\gpsenv
+C:\GNSS-Research\gpsenv
 
 Existing GPS Explorer V3:
 gps-source-code\website_v3\
@@ -199,7 +199,7 @@ Check DEM bounds, NoData values, vertical datum, reported vertical accuracy in o
 10. RUNNING THE PROJECT ON WINDOWS
 
 PowerShell, from the project root:
-cd C:\Users\djank\SENIOR_DESIGN_PROJECT\gps-source-code
+cd C:\GNSS-Research\gps-source-code
 ..\gpsenv\Scripts\Activate.ps1
 
 Start JupyterLab:

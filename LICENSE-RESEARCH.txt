@@ -1,11 +1,11 @@
-GPS Explorer — Senior Design Contributions
+GPS Explorer — Research Contributions
 Academic and Non-Commercial License
 
 Copyright (c) 2026 Bogdan Djankovic
 All rights reserved except as expressly granted below.
 
 1. Scope
-This license applies solely to original Senior Design contributions for
+This license applies solely to original GPS Explorer V4 research contributions for
 which Bogdan Djankovic owns the copyright and has authority to grant
 these permissions. It does not apply to pre-existing project code,
 contributions by other authors, third-party libraries, datasets, or

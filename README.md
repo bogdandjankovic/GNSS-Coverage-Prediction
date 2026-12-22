@@ -1,19 +1,19 @@
 # GPS Satellite Visibility and Antenna Simulation
 
-## GPS Explorer V4 — Senior Design Project
+## GPS Explorer V4 — GNSS Research Project
 
 **Repository Owner and Maintainer:** Bogdan Djankovic  
-**Senior Design Developer:** Bogdan Djankovic  
+**Research Developer:** Bogdan Djankovic  
 **Faculty Advisor:** Professor Wei Dai  
 **Institution:** Purdue University Northwest (PNW)  
 **Development Period:** September–December 2026
 
 GPS Explorer V4 extends the existing satellite visibility and antenna simulation
 platform into a terrain-aware GPS coverage prediction and visualization system.
-The Senior Design extensions described below were designed and developed by
+The Research extensions described below were designed and developed by
 Bogdan Djankovic under the academic guidance of Professor Wei Dai.
 
-### Senior Design Contributions
+### Research Contributions
 
 - Developed the terrain-aware satellite visibility model using satellite elevation
   and azimuth angles, digital elevation models (DEM), and local horizon profiles.
@@ -27,7 +27,7 @@ Bogdan Djankovic under the academic guidance of Professor Wei Dai.
 - Integrated Python geospatial calculations with a FastAPI backend and interactive
   web interfaces for GPS Explorer V4.
 - Conducted campus-based GNSS field measurements and comparisons with theoretical
-  satellite visibility predictions as part of the Senior Design research.
+  satellite visibility predictions as part of the GNSS research.
 
 The system predicts satellite visibility; satellite count alone is not a direct
 measurement of received signal strength or positioning accuracy.
@@ -483,7 +483,7 @@ When contributing, ensure:
 
 ## Authors and Contributors
 
-* Bogdan Djankovic — GPS Explorer V4 Senior Design developer, researcher, and repository maintainer
+* Bogdan Djankovic — GPS Explorer V4 Research developer, researcher, and repository maintainer
 
 **Original platform authors and contributors:**
 
@@ -517,7 +517,7 @@ This project is available under two licensing options:
 Contact: weidai@pnw.edu
 
 Original licensing terms remain in [LICENSE](LICENSE). The separately documented
-Senior Design contributions are subject to [LICENSE-SENIOR-DESIGN.txt](LICENSE-SENIOR-DESIGN.txt)
+Research contributions are subject to [LICENSE-RESEARCH.txt](LICENSE-RESEARCH.txt)
 only to the extent that Bogdan Djankovic owns and has authority to license those
 contributions. Neither license supersedes applicable third-party rights or notices.
 

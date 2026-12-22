@@ -90,7 +90,7 @@ def pnw_buildings():
         data=query.encode("utf-8"),
         headers={
             "User-Agent":
-                "GPS-Explorer-V4-Senior-Design/1.0 "
+                "GPS-Explorer-V4/1.0 "
                 "(educational project)",
             "Content-Type":
                 "text/plain; charset=utf-8"

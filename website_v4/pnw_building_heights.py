@@ -96,7 +96,7 @@ def fetch_osm():
 
     url = 'https://api.openstreetmap.org/api/0.6/relation/6448045/full'
     print('Downloading only Gyte relation 6448045 from OSM API...')
-    req = urllib.request.Request(url, headers={'User-Agent': 'PNW-GPS-Senior-Design/1.0 (academic research)'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'PNW-GNSS-Research/1.0 (academic research)'})
     try:
         with urllib.request.urlopen(req, timeout=35) as resp:
             root = ET.parse(resp).getroot()

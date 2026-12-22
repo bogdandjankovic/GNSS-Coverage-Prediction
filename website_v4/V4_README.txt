@@ -1,4 +1,4 @@
-GPS Explorer V4 is a Senior Design project for visualizing GPS satellites, terrain, and possible signal obstructions.
+GPS Explorer V4 is a GNSS research project for visualizing GPS satellites, terrain, and possible signal obstructions.
 
 How to Run the Project
 
