@@ -1,0 +1,30 @@
+GNSS FIELD DATA COLLECTION
+==========================
+
+1. GTB — Millard E. Gyte Science Building
+Date: December 21, 2026
+Time: Approximately 7:32–7:45 a.m. CST
+Coordinates: 41.5852484, -87.4746080
+Plus Code: HGPG+35R
+Log file: gnss_log_2026_12_21_07_32_....txt (17.3 MB)
+
+Measured distances:
+- North (N): 16 ft — Gyte Building
+- South (S): 30 ft — Gyte Building
+- East (E): 30 ft — Gyte Building
+- West (W): 105 ft — Gyte Building
+
+2. GSPB — Gene Stratton Porter Hall
+Date: December 21, 2026
+Time: Approximately 7:48–8:00 a.m. CST
+Coordinates: 41.5851348, -87.4736297
+Plus Code: HGPG+3G5
+Log file: gnss_log_2026_12_21_07_48_....txt (16 MB)
+
+Measured distances:
+- East/Northeast (E/NE): 10 ft — Gene Stratton Porter Hall
+- West (W): 141 ft — Adjacent building
+- South (S): 217 ft — Student Union and Library Building (SULB)
+
+3. Additional SULB measurement from the previous day
+- North (N): 174 ft — Gyte Building
